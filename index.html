@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Travel Contract Budgeting Calculator</title>
+  <style>
+    :root { --bg:#0b1020; --card:#121a33; --muted:#7180b9; --text:#e9ecf5; --accent:#98c1ff; --border:#253059; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Inter, 'Helvetica Neue', Arial, 'Noto Sans', 'Apple Color Emoji','Segoe UI Emoji','Segoe UI Symbol'; background: var(--bg); color: var(--text); }
+    .wrap { max-width: 1100px; margin: 0 auto; padding: 24px; }
+    h1 { font-size: 28px; margin: 0 0 8px; }
+    p.sub { color: var(--muted); margin: 0 0 16px; }
+    .row { display: grid; gap: 16px; }
+    .row.cols-2 { grid-template-columns: 1fr; }
+    .row.cols-3 { grid-template-columns: 1fr; }
+    .row.cols-4 { grid-template-columns: 1fr; }
+    @media (min-width: 900px) {
+      .row.cols-2 { grid-template-columns: 1fr 1fr; }
+      .row.cols-3 { grid-template-columns: 1fr 1fr 1fr; }
+      .row.cols-4 { grid-template-columns: 1fr 1fr 1fr 1fr; }
+    }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+    .card .content { padding: 18px; }
+    .section-title { font-weight: 600; margin: 0 0 12px; font-size: 18px; }
+    label { font-size: 12px; color: var(--muted); display:block; margin-bottom: 6px; }
+    input[type=number] { width: 100%; padding: 10px 12px; border-radius: 10px; background: #0e1530; color: var(--text); border: 1px solid var(--border); }
+    input[type=checkbox] { transform: scale(1.2); margin-right: 8px; }
+    .grid-2 { display:grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .grid-3 { display:grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+    .grid-6 { display:grid; grid-template-columns: repeat(6,1fr); gap: 12px; }
+    .btn { background:#1a2550; color:#fff; border:1px solid var(--border); padding:10px 14px; border-radius:12px; cursor:pointer; }
+    .btn.secondary { background:#111936; }
+    .btn:active { transform: translateY(1px); }
+    .muted { color: var(--muted); font-size: 12px; }
+    .stat { border:1px solid var(--border); padding: 10px 12px; border-radius: 12px; }
+    .stat .k { color: var(--muted); font-size: 12px; }
+    .stat .v { font-weight: 600; font-size: 18px; }
+    .footer { color: var(--muted); font-size: 12px; margin-top: 10px; }
+    .ok { color: #b4f7c8; } .warn { color: #ffd29b; } .bad { color: #ff9ea3; }
+    .pill { display:inline-block; padding:4px 8px; border:1px solid var(--border); border-radius:999px; font-size:12px; color:var(--muted); }
+    .header-actions { display:flex; gap:8px; align-items:center; flex-wrap: wrap; }
+    .copied { font-size: 12px; color:#b4f7c8; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header class="row cols-2" style="align-items: end;">
+      <div>
+        <h1>Travel Contract Budgeting Calculator</h1>
+        <p class="sub">Fill this out or open a prefilled link from your recruiter. The link encodes all values.</p>
+      </div>
+      <div class="header-actions" style="justify-content: end;">
+        <button class="btn secondary" id="resetBtn">Reset</button>
+        <button class="btn" id="copyBtn">Copy share link</button>
+        <span class="copied" id="copiedMsg" style="display:none;">Copied!</span>
+      </div>
+    </header>
+
+    <div class="card" style="margin-top:16px;">
+      <div class="content row cols-4">
+        <div>
+          <label for="weeks">Contract length (weeks)</label>
+          <input type="number" id="weeks" step="1" min="1" value="13">
+        </div>
+        <div>
+          <label for="tax">Assumed tax rate (0–0.6)</label>
+          <input type="number" id="tax" step="0.01" min="0" max="0.6" value="0.2">
+        </div>
+        <div>
+          <label for="hours">Weekly hours</label>
+          <input type="number" id="hours" step="1" min="0" value="40">
+        </div>
+        <div>
+          <label for="otHours">Weekly OT hours</label>
+          <input type="number" id="otHours" step="1" min="0" value="40">
+        </div>
+        <div>
+          <label for="otMult">OT multiplier</label>
+          <input type="number" id="otMult" step="0.1" min="1" value="1.5">
+        </div>
+        <div style="display:flex; align-items:center; gap:8px; margin-top: 20px;">
+          <input type="checkbox" id="linkOT" checked>
+          <label for="linkOT" style="margin:0;">OT rate = base × multiplier</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="row cols-3" style="margin-top:16px;">
+      <div class="card">
+        <div class="content">
+          <div class="section-title">Travel Contract (Projected)</div>
+          <div class="grid-2">
+            <div>
+              <label for="payT">Hourly pay</label>
+              <input type="number" id="payT" step="0.25" min="0" value="13.67">
+            </div>
+            <div>
+              <label for="stipend">Weekly stipend (meals/lodging)</label>
+              <input type="number" id="stipend" step="10" min="0" value="853.2">
+            </div>
+          </div>
+          <div class="grid-2" style="margin-top: 12px;">
+            <div class="stat"><div class="k">OT pay rate (auto)</div><div class="v" id="otRateTravel">$0.00</div></div>
+            <div class="stat"><div class="k">Gross weekly</div><div class="v" id="grossTravel">$0.00</div></div>
+            <div class="stat"><div class="k">Net weekly</div><div class="v" id="netTravel">$0.00</div></div>
+            <div class="stat"><div class="k"><span id="weeksLabel">13</span> weeks take-home</div><div class="v" id="takeHomeTravel">$0.00</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="content">
+          <div class="section-title">vs. Staying Home (Current)</div>
+          <div class="grid-2">
+            <div>
+              <label for="payH">Hourly pay</label>
+              <input type="number" id="payH" step="0.25" min="0" value="17.5">
+            </div>
+            <div>
+              <label>Weekly stipend</label>
+              <input type="number" value="0" disabled>
+            </div>
+          </div>
+          <div class="grid-2" style="margin-top: 12px;">
+            <div class="stat"><div class="k">OT pay rate (auto)</div><div class="v" id="otRateHome">$0.00</div></div>
+            <div class="stat"><div class="k">Gross weekly</div><div class="v" id="grossHome">$0.00</div></div>
+            <div class="stat"><div class="k">Net weekly</div><div class="v" id="netHome">$0.00</div></div>
+            <div class="stat"><div class="k"><span id="weeksLabel2">13</span> weeks take-home</div><div class="v" id="takeHomeHome">$0.00</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="content">
+          <div class="section-title">Startup Costs (one‑time)</div>
+          <div class="grid-2">
+            <div>
+              <label for="air">Airfare</label>
+              <input type="number" id="air" step="25" min="0" value="500">
+            </div>
+            <div>
+              <label for="sfuel">Fuel</label>
+              <input type="number" id="sfuel" step="10" min="0" value="0">
+            </div>
+            <div>
+              <label for="sother">Other</label>
+              <input type="number" id="sother" step="10" min="0" value="0">
+            </div>
+            <div class="stat"><div class="k">Total start‑up</div><div class="v" id="startupTotal">$0.00</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px;">
+      <div class="content">
+        <div class="section-title">Monthly Expenses</div>
+        <div class="row cols-2">
+          <div class="card"><div class="content">
+            <div class="section-title">Housing</div>
+            <div class="grid-2">
+              <div>
+                <label for="hTr">Travel: Housing</label>
+                <input type="number" id="hTr" step="25" min="0" value="1350">
+              </div>
+              <div>
+                <label for="hHr">Home: Housing</label>
+                <input type="number" id="hHr" step="25" min="0" value="1100">
+              </div>
+              <div>
+                <label for="uTr">Travel: Utilities</label>
+                <input type="number" id="uTr" step="10" min="0" value="0">
+              </div>
+              <div>
+                <label for="uHr">Home: Utilities</label>
+                <input type="number" id="uHr" step="10" min="0" value="225">
+              </div>
+              <div>
+                <label for="oHTr">Travel: Other</label>
+                <input type="number" id="oHTr" step="10" min="0" value="0">
+              </div>
+              <div>
+                <label for="oHHr">Home: Other</label>
+                <input type="number" id="oHHr" step="10" min="0" value="225">
+              </div>
+            </div>
+            <div class="grid-2" style="margin-top:12px;">
+              <div class="stat"><div class="k">Travel monthly total</div><div class="v" id="housingTravel">$0.00</div></div>
+              <div class="stat"><div class="k">Home monthly total</div><div class="v" id="housingHome">$0.00</div></div>
+            </div>
+          </div></div>
+
+          <div class="card"><div class="content">
+            <div class="section-title">Transportation</div>
+            <div class="grid-2">
+              <div><label for="carTr">Travel: Car payment</label><input type="number" id="carTr" step="10" min="0" value="240"></div>
+              <div><label for="carHr">Home: Car payment</label><input type="number" id="carHr" step="10" min="0" value="0"></div>
+              <div><label for="insTr">Travel: Insurance & maint</label><input type="number" id="insTr" step="10" min="0" value="0"></div>
+              <div><label for="insHr">Home: Insurance & maint</label><input type="number" id="insHr" step="10" min="0" value="0"></div>
+              <div><label for="fuelTr">Travel: Fuel & other</label><input type="number" id="fuelTr" step="10" min="0" value="0"></div>
+              <div><label for="fuelHr">Home: Fuel & other</label><input type="number" id="fuelHr" step="10" min="0" value="90"></div>
+            </div>
+            <div class="grid-2" style="margin-top:12px;">
+              <div class="stat"><div class="k">Travel monthly total</div><div class="v" id="transportTravel">$0.00</div></div>
+              <div class="stat"><div class="k">Home monthly total</div><div class="v" id="transportHome">$0.00</div></div>
+            </div>
+          </div></div>
+
+          <div class="card"><div class="content">
+            <div class="section-title">Daily Living</div>
+            <div class="grid-2">
+              <div><label for="gTr">Travel: Groceries</label><input type="number" id="gTr" step="10" min="0" value="900"></div>
+              <div><label for="gHr">Home: Groceries</label><input type="number" id="gHr" step="10" min="0" value="700"></div>
+              <div><label for="ccTr">Travel: Child care</label><input type="number" id="ccTr" step="10" min="0" value="0"></div>
+              <div><label for="ccHr">Home: Child care</label><input type="number" id="ccHr" step="10" min="0" value="0"></div>
+              <div><label for="petTr">Travel: Pet supplies</label><input type="number" id="petTr" step="10" min="0" value="0"></div>
+              <div><label for="petHr">Home: Pet supplies</label><input type="number" id="petHr" step="10" min="0" value="0"></div>
+            </div>
+            <div class="grid-2" style="margin-top:12px;">
+              <div class="stat"><div class="k">Travel monthly total</div><div class="v" id="livingTravel">$0.00</div></div>
+              <div class="stat"><div class="k">Home monthly total</div><div class="v" id="livingHome">$0.00</div></div>
+            </div>
+          </div></div>
+
+          <div class="card"><div class="content">
+            <div class="section-title">Health</div>
+            <div class="grid-2">
+              <div><label for="hiTr">Travel: Health insurance</label><input type="number" id="hiTr" step="10" min="0" value="0"></div>
+              <div><label for="hiHr">Home: Health insurance</label><input type="number" id="hiHr" step="10" min="0" value="0"></div>
+              <div><label for="gymTr">Travel: Gym</label><input type="number" id="gymTr" step="5" min="0" value="0"></div>
+              <div><label for="gymHr">Home: Gym</label><input type="number" id="gymHr" step="5" min="0" value="0"></div>
+            </div>
+            <div class="grid-2" style="margin-top:12px;">
+              <div class="stat"><div class="k">Travel monthly total</div><div class="v" id="healthTravel">$0.00</div></div>
+              <div class="stat"><div class="k">Home monthly total</div><div class="v" id="healthHome">$0.00</div></div>
+            </div>
+          </div></div>
+        </div>
+
+        <div class="row cols-3" style="margin-top:16px;">
+          <div class="card"><div class="content">
+            <div class="section-title">Totals & Weekly</div>
+            <div class="grid-2">
+              <div class="stat"><div class="k">Travel total monthly</div><div class="v" id="totalMonthlyTravel">$0.00</div></div>
+              <div class="stat"><div class="k">Travel total weekly</div><div class="v" id="totalWeeklyTravel">$0.00</div></div>
+              <div class="stat"><div class="k">Home total monthly</div><div class="v" id="totalMonthlyHome">$0.00</div></div>
+              <div class="stat"><div class="k">Home total weekly</div><div class="v" id="totalWeeklyHome">$0.00</div></div>
+            </div>
+          </div></div>
+
+          <div class="card"><div class="content">
+            <div class="section-title">NET INCOME (Contract)</div>
+            <div class="grid-2">
+              <div class="stat"><div class="k">Total income (contract)</div><div class="v" id="totalIncomeTravel">$0.00</div></div>
+              <div class="stat"><div class="k">Total expenses (contract)</div><div class="v" id="totalExpensesTravel">$0.00</div></div>
+              <div class="stat"><div class="k">Ongoing tax‑home (home weekly × weeks)</div><div class="v" id="ongoingTaxHome">$0.00</div></div>
+              <div class="stat"><div class="k">Net after expenses (contract)</div><div class="v" id="netAfterTravel">$0.00</div></div>
+            </div>
+          </div></div>
+
+          <div class="card"><div class="content">
+            <div class="section-title">NET INCOME (Home)</div>
+            <div class="grid-2">
+              <div class="stat"><div class="k">Total income (home)</div><div class="v" id="totalIncomeHome">$0.00</div></div>
+              <div class="stat"><div class="k">Total expenses (home)</div><div class="v" id="totalExpensesHome">$0.00</div></div>
+              <div class="stat"><div class="k">Net after expenses (home)</div><div class="v" id="netAfterHome">$0.00</div></div>
+            </div>
+          </div></div>
+        </div>
+
+        <div class="card" style="margin-top:12px;">
+          <div class="content row cols-2">
+            <div class="stat">
+              <div class="k">Net Take‑Home Difference (total)</div>
+              <div class="v" id="diffTotal">$0.00</div>
+            </div>
+            <div class="stat">
+              <div class="k">Net Take‑Home Difference per Week</div>
+              <div class="v" id="diffPerWeek">$0.00</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="footer">Assumptions: tax applies to taxable wages (base + OT), stipend is untaxed; monthly → weekly uses 4.3. Adjust the tax rate or values to match your policy.</div>
+      </div>
+    </div>
+  </div>
+
+<script>
+(function() {
+  const $ = id => document.getElementById(id);
+  const fmt = n => (isFinite(n) ? n.toLocaleString(undefined,{style:'currency',currency:'USD'}) : '$0.00');
+  const val = id => parseFloat($(id).value) || 0;
+
+  const ids = [
+    'weeks','tax','hours','otHours','otMult','linkOT',
+    'payT','payH','stipend',
+    'hTr','uTr','oHTr','hHr','uHr','oHHr',
+    'carTr','insTr','fuelTr','carHr','insHr','fuelHr',
+    'gTr','ccTr','petTr','gHr','ccHr','petHr',
+    'hiTr','gymTr','hiHr','gymHr',
+    'air','sfuel','sother'
+  ];
+
+  const defaults = {
+    weeks:13, tax:0.2, hours:40, otHours:40, otMult:1.5, linkOT:1,
+    payT:13.67, payH:17.5, stipend:853.2,
+    hTr:1350, uTr:0, oHTr:0, hHr:1100, uHr:225, oHHr:225,
+    carTr:240, insTr:0, fuelTr:0, carHr:0, insHr:0, fuelHr:90,
+    gTr:900, ccTr:0, petTr:0, gHr:700, ccHr:0, petHr:0,
+    hiTr:0, gymTr:0, hiHr:0, gymHr:0,
+    air:500, sfuel:0, sother:0
+  };
+
+  function setFromParams() {
+    const p = new URLSearchParams(location.search);
+    ids.forEach(k => {
+      const el = $(k);
+      const v = p.get(k);
+      if (!el) return;
+      if (el.type === 'checkbox') {
+        el.checked = v === null ? !!defaults[k] : (v === '1' || v === 'true');
+      } else {
+        el.value = v === null ? defaults[k] : (parseFloat(v) || 0);
+      }
+    });
+  }
+
+  function buildParams() {
+    const p = new URLSearchParams();
+    ids.forEach(k => {
+      const el = $(k);
+      const v = (el.type === 'checkbox') ? (el.checked ? 1 : 0) : el.value;
+      p.set(k, v);
+    });
+    return p.toString();
+  }
+
+  function monthlyToWeekly(m) { return m / 4.3; }
+
+  function recalc() {
+    const weeks = val('weeks');
+    $('weeksLabel').textContent = weeks;
+    $('weeksLabel2').textContent = weeks;
+
+    const tax = Math.min(Math.max(val('tax'), 0), 0.6);
+    const hours = val('hours');
+    const otHours = val('otHours');
+    const otMult = Math.max(val('otMult'), 1);
+    const linkOT = $('linkOT').checked;
+
+    const payT = val('payT');
+    const payH = val('payH');
+    const stipend = val('stipend');
+
+    const otRateT = linkOT ? payT * otMult : payT;
+    const otRateH = linkOT ? payH * otMult : payH;
+
+    // Weekly income
+    const grossWeeklyTravel = payT*hours + otRateT*otHours + stipend;
+    const netWeeklyTravel = (payT*hours + otRateT*otHours) * (1 - tax) + stipend;
+    const grossWeeklyHome = payH*hours + otRateH*otHours + 0;
+    const netWeeklyHome = (payH*hours + otRateH*otHours) * (1 - tax) + 0;
+    const takeHomeTravel = netWeeklyTravel * weeks;
+    const takeHomeHome = netWeeklyHome * weeks;
+
+    // Monthly expenses
+    const housingTravel = val('hTr') + val('uTr') + val('oHTr');
+    const housingHome = val('hHr') + val('uHr') + val('oHHr');
+    const transportTravel = val('carTr') + val('insTr') + val('fuelTr');
+    const transportHome = val('carHr') + val('insHr') + val('fuelHr');
+    const livingTravel = val('gTr') + val('ccTr') + val('petTr');
+    const livingHome = val('gHr') + val('ccHr') + val('petHr');
+    const healthTravel = val('hiTr') + val('gymTr');
+    const healthHome = val('hiHr') + val('gymHr');
+
+    const totalMonthlyTravel = housingTravel + transportTravel + livingTravel + healthTravel;
+    const totalMonthlyHome = housingHome + transportHome + livingHome + healthHome;
+    const totalWeeklyTravel = monthlyToWeekly(totalMonthlyTravel);
+    const totalWeeklyHome = monthlyToWeekly(totalMonthlyHome);
+
+    // Start-up costs
+    const startupTotal = val('air') + val('sfuel') + val('sother');
+
+    // NETs
+    const totalIncomeTravel = takeHomeTravel;
+    const totalIncomeHome = takeHomeHome;
+    const totalExpensesTravel = totalWeeklyTravel * weeks + startupTotal;
+    const totalExpensesHome = totalWeeklyHome * weeks;
+    const ongoingTaxHome = totalWeeklyHome * weeks;
+
+    const netAfterTravel = totalIncomeTravel - (totalExpensesTravel + ongoingTaxHome);
+    const netAfterHome = totalIncomeHome - totalExpensesHome;
+    const diffTotal = netAfterHome - netAfterTravel;
+    const diffPerWeek = diffTotal / (weeks || 1);
+
+    // Update UI
+    $('otRateTravel').textContent = fmt(otRateT);
+    $('otRateHome').textContent = fmt(otRateH);
+    $('grossTravel').textContent = fmt(grossWeeklyTravel);
+    $('netTravel').textContent = fmt(netWeeklyTravel);
+    $('takeHomeTravel').textContent = fmt(takeHomeTravel);
+    $('grossHome').textContent = fmt(grossWeeklyHome);
+    $('netHome').textContent = fmt(netWeeklyHome);
+    $('takeHomeHome').textContent = fmt(takeHomeHome);
+
+    $('housingTravel').textContent = fmt(housingTravel);
+    $('housingHome').textContent = fmt(housingHome);
+    $('transportTravel').textContent = fmt(transportTravel);
+    $('transportHome').textContent = fmt(transportHome);
+    $('livingTravel').textContent = fmt(livingTravel);
+    $('livingHome').textContent = fmt(livingHome);
+    $('healthTravel').textContent = fmt(healthTravel);
+    $('healthHome').textContent = fmt(healthHome);
+
+    $('totalMonthlyTravel').textContent = fmt(totalMonthlyTravel);
+    $('totalMonthlyHome').textContent = fmt(totalMonthlyHome);
+    $('totalWeeklyTravel').textContent = fmt(totalWeeklyTravel);
+    $('totalWeeklyHome').textContent = fmt(totalWeeklyHome);
+
+    $('startupTotal').textContent = fmt(startupTotal);
+    $('totalIncomeTravel').textContent = fmt(totalIncomeTravel);
+    $('totalIncomeHome').textContent = fmt(totalIncomeHome);
+    $('totalExpensesTravel').textContent = fmt(totalExpensesTravel);
+    $('totalExpensesHome').textContent = fmt(totalExpensesHome);
+    $('ongoingTaxHome').textContent = fmt(ongoingTaxHome);
+    $('netAfterTravel').textContent = fmt(netAfterTravel);
+    $('netAfterHome').textContent = fmt(netAfterHome);
+    $('diffTotal').textContent = fmt(diffTotal);
+    $('diffPerWeek').textContent = fmt(diffPerWeek);
+  }
+
+  function attach() {
+    ids.forEach(k => {
+      const el = $(k);
+      if (!el) return;
+      el.addEventListener('input', () => { recalc(); });
+      if (el.type === 'checkbox') {
+        el.addEventListener('change', recalc);
+      }
+    });
+
+    $('resetBtn').addEventListener('click', () => {
+      ids.forEach(k => {
+        const el = $(k);
+        if (el.type === 'checkbox') {
+          el.checked = !!defaults[k];
+        } else {
+          el.value = defaults[k];
+        }
+      });
+      recalc();
+    });
+
+    $('copyBtn').addEventListener('click', async () => {
+      const base = location.origin + location.pathname;
+      const url = base + '?' + buildParams();
+      try {
+        await navigator.clipboard.writeText(url);
+        const m = $('copiedMsg');
+        m.style.display = 'inline';
+        setTimeout(() => m.style.display = 'none', 1500);
+      } catch (e) {
+        alert(url);
+      }
+    });
+  }
+
+  setFromParams();
+  attach();
+  recalc();
+})();
+</script>
+</body>
+</html>
